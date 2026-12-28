@@ -12,7 +12,7 @@ export default function Layout() {
                 X
             </div> */}
             <SlickNav />
-            <div className="relative min-w-[320px] w-full flex-1 overflow-y-auto">
+            <div className="relative min-w-[320px] w-full flex-1 overflow-y-auto mb-20 md:mb-0">
                 <Outlet />
             </div>
             {showClanModal && <ClanCreationModal />}

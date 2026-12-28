@@ -5,3 +5,4 @@ node_modules
 .vite
 ARCHITECTURE_RECOMMENDATIONS.md
 .prettierrc
+.frontend/stats.html

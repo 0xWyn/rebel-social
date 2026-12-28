@@ -78,25 +78,29 @@ export const createClan = async (req, res) => {
 export const getAuthClans = async (req, res) => {
     try {
         const { _id: userId } = req.user;
-        const clans = [];
-
-        const memberships = await ClanMember.find({ user: userId });
-
-        const joinRequests = await ClanJoinRequest.find({ user: userId });
-
-        for (const { clan, role } of memberships) {
-            const result = await Clan.findById(clan)
-                .populate("leader", "name username avatar")
-                .lean();
-            clans.push({ ...result, role: role });
-        }
-
-        for (const { clan } of joinRequests) {
-            const result = await Clan.findById(clan)
-                .populate("leader", "name user avatar")
-                .lean();
-            clans.push({ ...result, requested: true });
-        }
+        const clans = await ClanMember.aggregate([
+            {
+                $match: { user: userId },
+            },
+            {
+                $lookup: {
+                    from: Clan.collection.name,
+                    localField: "clan",
+                    foreignField: "_id",
+                    as: "clan",
+                },
+            },
+            {
+                $unwind: "$clan",
+            },
+            {
+                $replaceRoot: {
+                    newRoot: {
+                        $mergeObjects: ["$clan", { role: "$role" }],
+                    },
+                },
+            },
+        ]);
 
         res.status(200).json(clans);
     } catch (error) {

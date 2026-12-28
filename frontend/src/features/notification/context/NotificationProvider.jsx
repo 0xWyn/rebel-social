@@ -1,44 +1,66 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { upsertNotifications } from "../helpers/updateNotificationsEntity";
-import { getNotifications } from "../apis/notificationApis";
+import {
+    getNotifications,
+    getUnreadNotifications,
+} from "../apis/notificationApis";
 import { useSetEntities } from "../../global/EntityProvider";
 import { useCurrentUser } from "../../auth/hooks/useCurrentUser";
 const NotificationContext = createContext(null);
 
 export const NotificationProvider = ({ children }) => {
-    const [unread, setUnread] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
     const [loadingNotifications, setLoadingNotifications] = useState(true);
+    const [nextCursor, setNextCursor] = useState(null);
+    const [hasMore, setHasMore] = useState(null);
+
     const { setEntities } = useSetEntities();
 
     const user = useCurrentUser();
-    // paginate fetching, limit 20, but how do we do like tiktok and get multiple notifications into the same batch?
 
     useEffect(() => {
-        async function fetchNotifications() {
+        async function fetchUpdates() {
             if (!user) return;
             try {
-                const { data } = await getNotifications();
-                const newNotifs = data.filter((notif) => !notif.readAt);
-                setUnread(newNotifs);
+                const { data } = await getUnreadNotifications();
 
-                setEntities((prev) => upsertNotifications(data, prev));
+                setUnreadCount(data.unread);
             } catch (error) {
-                console.log(error.response.data);
-            } finally {
-                setLoadingNotifications(false);
+                console.log(error);
+                console.log(error?.response?.data);
             }
         }
 
-        fetchNotifications();
+        fetchUpdates();
     }, [user]);
+
+    const fetchNotifications = async () => {
+        try {
+            setLoadingNotifications(true);
+            const { data } = await getNotifications(nextCursor);
+
+            console.log(data);
+            setEntities((prev) =>
+                upsertNotifications(data.notifications, prev)
+            );
+            setNextCursor(data.nextCursor);
+            setHasMore(data.hasMore);
+        } catch (error) {
+            console.error(error);
+            console.error(error.response.data);
+        } finally {
+            setLoadingNotifications(false);
+        }
+    };
 
     return (
         <NotificationContext.Provider
             value={{
-                unread,
-                setUnread,
+                unreadCount,
+                setUnreadCount,
                 loadingNotifications,
-                setLoadingNotifications,
+                hasMore,
+                fetchNotifications,
             }}
         >
             {children}
