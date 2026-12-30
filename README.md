@@ -1,8 +1,8 @@
 # Rebel Social
 
-**Rebel Social** is a full-stack social platform built around communities. Rather than treating social interaction as an endless stream of disconnected content, it gives people spaces to discover shared interests, build communities, communicate, and participate.
+**Rebel Social** is a full-stack social networking platform for creating, discovering, and participating in communities. It combines a real-time feed, clan-based communities, direct messaging, notifications, rich user profiles, media uploads, and search in one modern, responsive application.
 
-Built with React, Express, MongoDB, and Socket.IO, the platform brings together community management, personalized feeds, real-time messaging, notifications, and social discovery in one application.
+Built with a React 19 frontend and an Express/MongoDB backend, the project demonstrates an end-to-end approach to product engineering: scalable REST APIs, authenticated real-time communication, access-controlled domain logic, media infrastructure, and a feature-oriented frontend architecture.
 
 > Current version: **0.6.0**
 
@@ -346,3 +346,4 @@ Rebel Social is an active full-stack application. The core social, community, me
 
 **Winston**  
 GitHub: [@0xWyn](https://github.com/0xWyn)
+X: [@blacktide_x](https://x.com/blacktide_x)
