@@ -1,22 +1,27 @@
+import { useEffect, useRef, useState } from "react";
+import SquarePen from "../../../components/icons/square-pen";
+import CreatePost from "../../feed/components/CreatePost";
 import PostContainer from "../../feed/components/PostContainer";
 import PostSkeleton from "../../feed/components/PostSkeleton";
 import { useFeed } from "../../feed/context/FeedProvider";
 import { useHome } from "../hooks/useHome";
-import LocNav from "../../navigation/components/LocNav";
-import Plus from "../../../components/icons/plus";
-import { useEffect, useState } from "react";
-import CreatePost from "../../feed/components/CreatePost";
-import { icons } from "../../../components/icons/slickNav-icons";
-import SquarePen from "../../../components/icons/square-pen";
 
 import TopBar from "../../../components/ui/TopBar";
 export default function Homepage() {
-    const { setCurrentPage } = useHome();
+    useHome();
+
+    const {
+        setHomeFeedControls,
+        homeFeedControls: { hasMore },
+    } = useFeed();
+
     const [selectedFeed, setSelectedFeed] = useState("For You");
 
     const [showCreate, setShowCreate] = useState(false);
 
     const { feedLoad, globalPostIds } = useFeed();
+
+    const observerRef = useRef(null);
 
     const buttons = {
         "for-you": {
@@ -55,6 +60,28 @@ export default function Homepage() {
 
         return () => window.removeEventListener("scroll", handleScroll, true);
     }, []);
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !feedLoad.home) {
+                    setHomeFeedControls((prev) => ({
+                        ...prev,
+                        page: prev.page + 1,
+                    }));
+                }
+            },
+            {
+                threshold: 0.5,
+            }
+        );
+
+        if (observerRef.current) {
+            observer.observe(observerRef.current);
+        }
+
+        return () => observer.disconnect();
+    }, [hasMore, feedLoad.home]);
 
     return (
         <div className="w-full min-h-screen relative bg-[#f8fafc] flex-1">
@@ -108,7 +135,7 @@ export default function Homepage() {
                 </div>
             )}
 
-            <div className="relative mx-auto flex w-full max-w-5xl lg:px-8 flex-col gap-">
+            <div className="relative mx-auto flex w-full max-w-5xl lg:px-8 flex-col">
                 <button
                     onClick={() => setShowCreate(true)}
                     className="fixed p-4 bg-white text-slate-500 font-bold rounded-full right-16 bottom-30 lg:right-40 flex items-center z-50 justify-center shadow-md hover:bg-white hover:scale-[1.2] hover:shadow-xl hover:text-slate-700 active:scale-[0.99] transition-all duration-300"
@@ -116,7 +143,7 @@ export default function Homepage() {
                     <SquarePen size="20" />
                 </button>
 
-                {feedLoad.global ? (
+                {feedLoad.home ? (
                     <section className="flex flex-col divide-y divide-slate-100 overflow-hidden rounded-[24px] border border-slate-200/70 bg-white/70">
                         {[1, 2, 3].map((item) => (
                             <PostSkeleton key={item} />
@@ -124,8 +151,13 @@ export default function Homepage() {
                     </section>
                 ) : globalPostIds.length > 0 ? (
                     <div className="flex flex-col relative">
-                        <section className="w-full rounded-[8px] px-4 md:px-16 pt-2 pb-10 border border-white/90 bg-white/40 backdrop-blur-xl shadow-[0_10px_20px_rgba(0,0,0,0.05)] mb-16 md:my-0">
+                        <section className="w-full rounded-[8px] px-4 md:px-16 pt-2 pb-10 border border-white/90 bg-white/40 backdrop-blur-xl shadow-[0_10px_20px_rgba(0,0,0,0.05)] md:my-0">
                             <PostContainer posts={globalPostIds} />
+                            {hasMore && (
+                                <div ref={observerRef}>
+                                    {feedLoad.home && <p>Loading...</p>}
+                                </div>
+                            )}
                         </section>
                     </div>
                 ) : (

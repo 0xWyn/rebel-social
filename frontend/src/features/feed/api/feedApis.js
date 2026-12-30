@@ -24,4 +24,7 @@ export const getUserPosts = (userId, page = 1) => {
     return API.get(`users/${userId}/posts?page=${page}`);
 };
 
-export const getGlobalPosts = (page = 1) => API.get(`posts?page=${page}`);
+export const getGlobalPosts = (cursor) =>
+    API.get(`posts`, {
+        params: { cursor },
+    });

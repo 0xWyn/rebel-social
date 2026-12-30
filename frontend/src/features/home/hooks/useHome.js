@@ -7,21 +7,26 @@ import { useFeed } from "../../feed/context/FeedProvider";
 export const useHome = () => {
     useFeedSocket();
     useFeedRoom("public", "main");
+
     const { fetchGlobalPosts } = useFeedPosts();
     const { markPageFetched, hasFetchedPage } = useFeed();
 
-    const [currentPage, setCurrentPage] = useState(1);
+    const {
+        homeFeedControls: { page },
+    } = useFeed();
 
     useEffect(() => {
-        if (hasFetchedPage("global", null, currentPage)) return;
+        if (hasFetchedPage("home", null, page)) return;
 
         const fetch = async () => {
-            await fetchGlobalPosts(currentPage);
-            markPageFetched("global", null, currentPage);
+            try {
+                await fetchGlobalPosts();
+                markPageFetched("home", null, page);
+            } catch (error) {
+                console.error(error);
+            }
         };
 
         fetch();
-    }, [currentPage, fetchGlobalPosts, hasFetchedPage, markPageFetched]);
-
-    return { currentPage, setCurrentPage };
+    }, [page]);
 };

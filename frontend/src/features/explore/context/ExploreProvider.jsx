@@ -15,25 +15,6 @@ export const ExploreProvider = ({ children }) => {
     const [loadingExplore, setLoadingExplore] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const [activeSection, setActiveSection] = useState("top");
-    const { setEntities } = useSetEntities();
-
-    useEffect(() => {
-        const fetchClansByCategory = async () => {
-            try {
-                console.log("Running useExplore");
-
-                setLoadingExplore(true);
-                const { data } = await getExploreSections();
-                setEntities((prev) => upsertClans(data, prev));
-            } catch (error) {
-                console.error(error);
-            } finally {
-                setLoadingExplore(false);
-            }
-        };
-
-        fetchClansByCategory();
-    }, []);
 
     useEffect(() => {
         searching && navigate("search");
