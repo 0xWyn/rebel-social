@@ -44,6 +44,8 @@ memberSchema.index(
     { unique: true }
 );
 
+memberSchema.index({ user: 1 });
+
 const ClanMember = mongoose.model("ClanMember", memberSchema);
 
 export default ClanMember;

@@ -13,24 +13,30 @@ export const FeedProvider = ({ children }) => {
 
     const [globalPostIds, setGlobalPostIds] = useState([]);
 
+    const [homeFeedControls, setHomeFeedControls] = useState({
+        page: 1,
+        hasMore: true,
+        nextCursor: null,
+    });
+
     const fetchedPages = useRef({
-        global: new Set(),
+        home: new Set(),
         clan: new Map(),
         user: new Map(),
     });
 
     const hasFetchedPage = (type, id, page) => {
         const tracker =
-            type === "global"
-                ? fetchedPages.current.global
+            type === "home"
+                ? fetchedPages.current.home
                 : fetchedPages.current[type].get(id);
 
         return tracker?.has(page) ?? false;
     };
 
     const markPageFetched = (type, id, page) => {
-        if (type === "global") {
-            fetchedPages.current.global.add(page);
+        if (type === "home") {
+            fetchedPages.current.home.add(page);
             return;
         }
 
@@ -45,7 +51,7 @@ export const FeedProvider = ({ children }) => {
         clan: true,
         user: true,
         single: true,
-        global: true,
+        home: true,
     });
 
     return (
@@ -59,6 +65,8 @@ export const FeedProvider = ({ children }) => {
                 setGlobalPostIds,
                 markPageFetched,
                 hasFetchedPage,
+                homeFeedControls,
+                setHomeFeedControls,
             }}
         >
             {children}

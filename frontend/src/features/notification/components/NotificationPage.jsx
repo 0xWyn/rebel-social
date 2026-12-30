@@ -3,18 +3,55 @@ import LocNav from "../../navigation/components/LocNav";
 import { useNotification } from "../context/NotificationProvider";
 import { useNotificationActions } from "../hooks/useNotificationActions";
 import NotificationContainer from "./NotificationContainer";
+import { getNotifications } from "../apis/notificationApis";
+import { useRef } from "react";
 
 export default function NotificationPage() {
-    const { unread, setUnread } = useNotification();
+    const {
+        unreadCount,
+        setUnreadCount,
+        fetchNotifications,
+        hasMore,
+        loadingNotifications,
+    } = useNotification();
     const { markNotificationsRead } = useNotificationActions();
 
+    const observerRef = useRef(null);
+
     useEffect(() => {
-        if (!unread.length > 0) return;
+        if (!unreadCount > 0) return;
         return () => {
             markNotificationsRead();
-            setUnread([]);
+            setUnreadCount(0);
         };
-    }, [unread.length, markNotificationsRead, setUnread]);
+    }, [unreadCount, markNotificationsRead, setUnreadCount]);
+
+    useEffect(() => {
+        fetchNotifications();
+    }, []);
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (
+                    entries[0].isIntersecting &&
+                    hasMore &&
+                    !loadingNotifications
+                ) {
+                    fetchNotifications();
+                }
+            },
+            {
+                threshold: 0.5,
+            }
+        );
+
+        if (observerRef.current) {
+            observer.observe(observerRef.current);
+        }
+
+        return () => observer.disconnect();
+    }, [hasMore, loadingNotifications, fetchNotifications]);
 
     return (
         <div className="bg-[#f8fafc] min-h-screen w-full flex flex-col">
@@ -30,26 +67,11 @@ export default function NotificationPage() {
             </div>
 
             {/* Main */}
-            <main className="px-4 py-6 min-h-0 flex-1 flex flex-col w-full h-full">
+            <main className="md:px-4 md:py-6 min-h-0 flex-1 flex flex-col w-full h-full">
                 {/* Problem Container */}
                 <div className="relative mx-auto w-full flex-1 min-h-0 flex max-w-4xl flex-col gap-6 p-6">
-                    {/* Header */}
-                    {/* <header className="rounded-[32px] border border-white/60 bg-white/50 backdrop-blur-2xl p-8 shadow-[0_10px_40px_rgba(15,23,42,0.05)] space-y-2">
-                        <div className="flex flex-col gap-2 items-center">
-                            <div className="flex items-center gap-3">
-                                <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-                                    Notification Page
-                                </h1>
-                            </div>
-                            <p className="mb-5 max-w-2xl text-sm leading-7 text-slate-500">
-                                Unread count: {unreadCount}
-                            </p>
-
-                            <div className="w-full px-20 max-w-[480px]"></div>
-                        </div>
-                    </header> */}
-
                     <NotificationContainer />
+                    {hasMore && <div ref={observerRef}></div>}
                 </div>
             </main>
         </div>

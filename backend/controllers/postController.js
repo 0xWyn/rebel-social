@@ -6,34 +6,122 @@ import { postNotificationService } from "../helpers/notificationService.js";
 import mongoose from "mongoose";
 import Notification from "../models/notificationModel.js";
 import { deleteCloudinaryAsset } from "../utils/deleteCloudinaryAsset.js";
+import User from "../models/userModel.js";
 
 export const getGlobalPosts = async (req, res) => {
     try {
         const userId = req.user._id;
-        const posts = await Post.find({})
-            .limit(10)
-            .populate("author", "name username avatar")
-            .lean();
+        const { cursor } = req.query;
 
-        const updated = await Promise.all(
-            posts.map((post) => {
-                const isLiked = Boolean(
-                    Like.exists({
-                        user: userId,
-                        entity: post._id,
-                        entityModel: "Post",
-                    })
-                );
+        const limit = 10;
 
-                return { ...post, isLiked };
-            })
-        );
+        const query = {};
 
-        const sorted = updated.sort((a, b) => b.createdAt - a.createdAt);
+        if (cursor) {
+            const { createdAt, id } = JSON.parse(
+                Buffer.from(cursor, "base64").toString()
+            );
 
-        res.status(200).json(sorted);
+            query.$or = [
+                { createdAt: { $lt: new Date(createdAt) } },
+                {
+                    createdAt: new Date(createdAt),
+                    _id: { $lt: new mongoose.Types.ObjectId(id) },
+                },
+            ];
+        }
+
+        const posts = await Post.aggregate([
+            {
+                $match: {
+                    ...query,
+                },
+            },
+            {
+                $sort: { createdAt: -1, _id: -1 },
+            },
+
+            {
+                $limit: limit + 1,
+            },
+            {
+                $lookup: {
+                    from: Like.collection.name,
+                    let: { postId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$entity", "$$postId"] },
+                                        {
+                                            $eq: [
+                                                "$user",
+                                                new mongoose.Types.ObjectId(
+                                                    userId
+                                                ),
+                                            ],
+                                        },
+                                        { $eq: ["#entityModel", "Post"] },
+                                    ],
+                                },
+                            },
+                        },
+                        { $limit: 1 },
+                    ],
+                    as: "userLike",
+                },
+            },
+            {
+                $addFields: {
+                    isLiked: { $gt: [{ size: "$userLike" }, 0] },
+                },
+            },
+            {
+                $project: {
+                    userLike: 0,
+                },
+            },
+            {
+                $lookup: {
+                    from: User.collection.name,
+                    localField: "author",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                name: 1,
+                                username: 1,
+                                avatar: 1,
+                            },
+                        },
+                    ],
+                    as: "author",
+                },
+            },
+            {
+                $unwind: "$author",
+            },
+        ]);
+
+        const hasMore = posts.length > limit;
+
+        if (hasMore) posts.pop();
+
+        const lastPost = posts[posts.length - 1];
+        const nextCursor = hasMore
+            ? Buffer.from(
+                  JSON.stringify({
+                      createdAt: lastPost.createdAt,
+                      id: lastPost._id,
+                  })
+              ).toString("base64")
+            : null;
+
+        res.status(200).json({ posts, nextCursor, hasMore });
     } catch (error) {
-        console.error(error.response);
+        console.error(error);
+        console.error({ msg: "Failed to fetch posts" });
     }
 };
 

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useSetEntities } from "../../global/EntityProvider";
 import {
     fetchPost,
@@ -12,7 +12,13 @@ import { updatePostsQuery } from "../utils/updateQueries";
 
 export const useFeedPosts = () => {
     const { setEntities } = useSetEntities();
-    const { setQueries, setFeedLoad, setGlobalPostIds } = useFeed();
+    const {
+        setQueries,
+        setFeedLoad,
+        setGlobalPostIds,
+        setHomeFeedControls,
+        homeFeedControls,
+    } = useFeed();
 
     const fetchClanPosts = useCallback(
         async (page = 1, clanId) => {
@@ -64,25 +70,31 @@ export const useFeedPosts = () => {
         [setEntities, setFeedLoad]
     );
 
-    const fetchGlobalPosts = useCallback(
-        async (page) => {
-            try {
-                const { data } = await getGlobalPosts(page);
-                console.log(data);
+    const fetchGlobalPosts = useCallback(async () => {
+        try {
+            const { data } = await getGlobalPosts(homeFeedControls.nextCursor);
 
-                setGlobalPostIds((prev) => [
+            setGlobalPostIds((prev) => [
+                ...new Set([
                     ...(prev || []),
-                    ...data.map((post) => post._id),
-                ]);
-                setEntities((prev) => normalisePosts(data, prev));
-            } catch (error) {
-                console.error(error.response.data);
-            } finally {
-                setFeedLoad((prev) => ({ ...prev, global: false }));
-            }
-        },
-        [setEntities, setFeedLoad, setGlobalPostIds]
-    );
+                    ...data.posts.map((post) => post._id),
+                ]),
+            ]);
+            setEntities((prev) => normalisePosts(data.posts, prev));
+
+            setHomeFeedControls((prev) => ({
+                ...prev,
+                hasMore: data.hasMore,
+                nextCursor: data.nextCursor,
+            }));
+        } catch (error) {
+            console.error(error);
+            console.error(error.response.data);
+        } finally {
+            setFeedLoad((prev) => ({ ...prev, home: false }));
+        }
+    }, [setEntities, setFeedLoad, setGlobalPostIds, homeFeedControls]);
+
     return {
         fetchClanPosts,
         fetchUserPosts,
